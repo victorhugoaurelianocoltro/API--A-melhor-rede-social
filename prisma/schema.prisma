@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  avatar    String?
+  bio       String?
+  website   String?
+  location  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  pins      Pin[]
+  boards    Board[]
+  followers Follows[] @relation("followers")
+  following Follows[] @relation("following")
+  likes     Like[]
+  comments  Comment[]
+}
+
+model Pin {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  imageUrl    String
+  link        String?
+  userId      String
+  boardId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  board      Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  likes      Like[]
+  comments   Comment[]
+  
+  @@index([userId])
+  @@index([boardId])
+}
+
+model Board {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  isPrivate   Boolean  @default(false)
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pins       Pin[]
+  
+  @@index([userId])
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  pinId     String
+  createdAt DateTime @default(now())
+  
+  // Relations
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pin       Pin    @relation(fields: [pinId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, pinId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  pinId     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pin       Pin    @relation(fields: [pinId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([pinId])
+}
+
+model Follows {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  follower  User   @relation("followers", fields: [followerId], references: [id], onDelete: Cascade)
+  following User   @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+  
+  @@id([followerId, followingId])
+}
